@@ -1,6 +1,12 @@
 const PAID_HOURS = 2080;
 const WORKDAYS = 260;
 const MOON_MILES = 238900;
+const TALLADEGA_LAP_MILES = 2.66;
+const DC_SF_MILES = 2800;
+const MARATHON_MILES = 26.2;
+const EARTH_MILES = 24901;
+const LIGHT_SECOND_MILES = 186282;
+const BELTWAY_MILES = 64;
 const MUSK_URL = 'https://cdn.jsdelivr.net/gh/komed3/rtb-api@main/api/profile/elon-musk/latest';
 
 // 2026 federal brackets: [upper bound, rate]
@@ -111,10 +117,41 @@ function distance(miles) {
     if (miles <= 0) return '';
 
     const fmt = n => Math.round(n).toLocaleString('en-US');
-    const moonPct = miles / MOON_MILES * 100;
-    const pct = moonPct >= 1 ? moonPct.toFixed(1) : moonPct.toFixed(2);
+    const comparisons = [
+        () => {
+            const moonPct = miles / MOON_MILES * 100;
+            const pct = moonPct >= 1 ? moonPct.toFixed(1) : moonPct.toFixed(2);
+            return `about ${pct}% of the way to the moon`;
+        },
+        () => `about ${fmt(miles / TALLADEGA_LAP_MILES)} laps around Talladega Superspeedway`,
+        () => {
+            const trips = (miles / DC_SF_MILES).toFixed(1);
+            const label = trips === '1.0' ? 'one road trip' : `${trips} road trips`;
+            return `about ${label} from DC to San Francisco`;
+        },
+        () => {
+            const n = fmt(miles / MARATHON_MILES);
+            return `about ${n} ${n === '1' ? 'marathon' : 'marathons'}`;
+        },
+        () => {
+            const earthPct = miles / EARTH_MILES * 100;
+            const pct = earthPct >= 1 ? earthPct.toFixed(1) : earthPct.toFixed(2);
+            return `about ${pct}% of the way around the Earth`;
+        },
+        () => {
+            const s = miles / LIGHT_SECOND_MILES;
+            const secs = s >= 1 ? s.toFixed(1) : s.toPrecision(2);
+            const label = secs === '1.0' ? 'one second' : `${secs} seconds`;
+            return `the distance light travels in about ${label}`;
+        },
+        () => {
+            const n = fmt(miles / BELTWAY_MILES);
+            return `about ${n} ${n === '1' ? 'lap' : 'laps'} around the DC Beltway`;
+        },
+    ];
+    const pick = comparisons[Math.floor(Math.random() * comparisons.length)];
 
-    return `, driving roughly <strong>${fmt(miles)} miles</strong> or about ${pct}% of the way to the moon`;
+    return `, driving roughly <strong>${fmt(miles)} miles</strong> or ${pick()}`;
 }
 
 function render() {
