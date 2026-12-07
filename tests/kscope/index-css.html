@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>CSS Kaleidoscope</title>
+	<style>
+		body {
+			background: #111;
+			display: grid;
+			margin: 0;
+			min-height: 100vh;
+			place-items: center;
+		}
+
+		.kscope {
+			aspect-ratio: 1;
+			/* Midpoint of the stripe colors, for any sliver of seam left near the center */
+			background: #3b2373;
+			border-radius: 50%;
+			overflow: hidden;
+			position: relative;
+			width: min(90vmin, 600px);
+		}
+
+		/* The source pattern, shared by the wedges and the reference thumbnail */
+		.kscope i,
+		.ref {
+			animation: drift 8s linear infinite;
+			background:
+				radial-gradient(circle at 30% 20%, #ff3d7f 0 8%, transparent 9%),
+				radial-gradient(circle at 70% 60%, #3df5ff 0 12%, transparent 13%),
+				radial-gradient(circle at 40% 80%, #ffd23d 0 6%, transparent 7%),
+				radial-gradient(circle at 80% 12%, #3dff61 0 8%, transparent 9%),
+				/* Stops in % of the gradient line (the tile's diagonal) so a whole
+				   number of stripes fits per tile: 14 per diagonal, 7 per edge */
+				repeating-linear-gradient(45deg, #2a1b5c 0 calc(100% / 28), #4b2a8a 0 calc(100% / 14));
+			background-size: 200px 200px;
+		}
+
+		.kscope.reverse i {
+			animation-direction: reverse;
+		}
+
+		.ref {
+			animation: none;
+		}
+
+		.kscope i {
+			/* 30° wedge pointing up, plus --overlap extra per side so neighbors
+			   cover each other's anti-aliased edges */
+			--overlap: 0deg;
+			--half: calc(50% * tan(15deg + var(--overlap)));
+			clip-path: polygon(50% 50%, calc(50% - var(--half)) 0, calc(50% + var(--half)) 0);
+			inset: 0;
+			position: absolute;
+			transform: rotate(calc(var(--i) * 30deg));
+		}
+
+		/* One 200px tile of the source, shrunk to 70px (200 × 0.35) */
+		.ref {
+			height: 200px;
+			outline: 3px solid rgb(255 255 255 / 0.5);
+			position: fixed;
+			right: 16px;
+			top: 16px;
+			transform: scale(0.35);
+			transform-origin: top right;
+			width: 200px;
+		}
+
+		/* Mirror every other wedge so the seams match */
+		.kscope i:nth-child(even) {
+			transform: rotate(calc(var(--i) * 30deg)) scaleX(-1);
+		}
+
+		@keyframes drift {
+			to { background-position: 200px 400px; }
+		}
+	</style>
+</head>
+<body>
+	<div class="kscope">
+		<i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i>
+		<i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i>
+		<i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i>
+	</div>
+	<div class="ref" aria-hidden="true"></div>
+</body>
+</html>

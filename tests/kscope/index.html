@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>CSS Kaleidoscope</title>
+	<style>
+		body {
+			background: #111;
+			color: #eee;
+			display: grid;
+			font-family: Georgia, serif;
+			margin: 0;
+			min-height: 100vh;
+			place-items: center;
+		}
+
+		.kscope {
+			/* Drift offset, written by the script each frame (always 0–200px) */
+			--x: 0px;
+			--y: 0px;
+			aspect-ratio: 1;
+			/* Midpoint of the stripe colors, for any sliver of seam left near the center */
+			background: #3b2373;
+			border-radius: 50%;
+			overflow: hidden;
+			position: relative;
+			width: min(90vmin, 600px);
+		}
+
+		/* The source pattern, shared by the wedges and the reference thumbnail */
+		.kscope b,
+		.ref {
+			background:
+				radial-gradient(circle at 30% 20%, #ff3d7f 0 8%, transparent 9%),
+				radial-gradient(circle at 70% 60%, #3df5ff 0 12%, transparent 13%),
+				radial-gradient(circle at 40% 80%, #ffd23d 0 6%, transparent 7%),
+				radial-gradient(circle at 80% 12%, #3dff61 0 8%, transparent 9%),
+				/* Stops in % of the gradient line (the tile's diagonal) so a whole
+				   number of stripes fits per tile: 14 per diagonal, 7 per edge */
+				repeating-linear-gradient(45deg, #2a1b5c 0 calc(100% / 28), #4b2a8a 0 calc(100% / 14));
+			background-size: 200px 200px;
+		}
+
+		.kscope i {
+			/* 30° wedge pointing up, plus --overlap extra per side so neighbors
+			   cover each other's anti-aliased edges */
+			--overlap: 0deg;
+			--half: calc(50% * tan(15deg + var(--overlap)));
+			clip-path: polygon(50% 50%, calc(50% - var(--half)) 0, calc(50% + var(--half)) 0);
+			inset: 0;
+			position: absolute;
+			transform: rotate(calc(var(--i) * 30deg));
+		}
+
+		/* Mirror every other wedge so the seams match */
+		.kscope i:nth-child(even) {
+			transform: rotate(calc(var(--i) * 30deg)) scaleX(-1);
+		}
+
+		/* The moving pattern layer: one tile bigger up/left so any 0–200px
+		   translate still covers the wedge. Moving it with transform means
+		   the compositor handles the motion and nothing is repainted. */
+		.kscope b {
+			bottom: 0;
+			left: -200px;
+			position: absolute;
+			right: 0;
+			top: -200px;
+			transform: translate(var(--x), var(--y));
+			will-change: transform;
+		}
+
+		.controls {
+			align-items: center;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1rem 2rem;
+			justify-content: center;
+			padding: 1rem;
+		}
+
+		.controls label {
+			align-items: center;
+			display: flex;
+			gap: 0.5rem;
+		}
+
+		.controls input[type="range"] {
+			accent-color: #ff3d7f;
+			width: 10rem;
+		}
+
+		.controls input[type="checkbox"] {
+			accent-color: #ff3d7f;
+		}
+
+		.controls output {
+			font-variant-numeric: tabular-nums;
+			min-width: 4.5em;
+		}
+
+		/* One 200px tile of the source, shrunk to 70px (200 × 0.35) */
+		.ref {
+			height: 200px;
+			outline: 3px solid rgb(255 255 255 / 0.5);
+			position: fixed;
+			right: 16px;
+			top: 16px;
+			transform: scale(0.35);
+			transform-origin: top right;
+			width: 200px;
+		}
+	</style>
+</head>
+<body>
+	<p>I saw a kaleidoscope in a music video on YouTube and it made me curious. Now this thing exists.</p>
+	<div class="kscope">
+		<i style="--i:0"><b></b></i><i style="--i:1"><b></b></i><i style="--i:2"><b></b></i><i style="--i:3"><b></b></i>
+		<i style="--i:4"><b></b></i><i style="--i:5"><b></b></i><i style="--i:6"><b></b></i><i style="--i:7"><b></b></i>
+		<i style="--i:8"><b></b></i><i style="--i:9"><b></b></i><i style="--i:10"><b></b></i><i style="--i:11"><b></b></i>
+	</div>
+	<form class="controls">
+		<label>
+			Angle
+			<input type="range" name="angle" min="0" max="359" step="1" value="153">
+			<output name="angleOut">153°</output>
+		</label>
+		<label>
+			Speed
+			<input type="range" name="speed" min="0" max="200" step="1" value="45">
+			<output name="speedOut">45 px/s</output>
+		</label>
+		<label>
+			<input type="checkbox" name="reverse">
+			Reverse
+		</label>
+	</form>
+	<div class="ref" aria-hidden="true"></div>
+
+	<script>
+		const kscope = document.querySelector('.kscope');
+		const form = document.querySelector('.controls');
+
+		const TILE = 200;   // px; must match background-size
+		const EASE = 4;     // how quickly velocity eases toward new settings (higher = snappier)
+
+		// Set from the form. Angle: 0° = up, clockwise. Speed: px/s
+		// (45 px/s ≈ the old 10s run along the (200px, 400px) keyframe path).
+		let angle, speed;
+		let x = 0, y = 0;
+		let vx = 0, vy = 0;
+		let last = performance.now();
+
+		function readControls() {
+			angle = form.angle.valueAsNumber;
+			speed = form.speed.valueAsNumber;
+			kscope.classList.toggle('reverse', form.reverse.checked);
+			form.angleOut.value = angle + '°';
+			form.speedOut.value = speed + ' px/s';
+		}
+
+		form.addEventListener('input', readControls);
+		form.addEventListener('submit', (e) => e.preventDefault());
+		readControls();
+
+		const wrap = (n) => ((n % TILE) + TILE) % TILE;
+
+		function frame(now) {
+			const dt = Math.min((now - last) / 1000, 0.1); // clamp after tab switches
+			last = now;
+
+			const dir = kscope.classList.contains('reverse') ? -1 : 1;
+			const rad = angle * Math.PI / 180;
+			const tx = Math.sin(rad) * speed * dir;
+			const ty = -Math.cos(rad) * speed * dir;
+
+			// Ease toward the target velocity so turns and reversals are smooth
+			const k = 1 - Math.exp(-dt * EASE);
+			vx += (tx - vx) * k;
+			vy += (ty - vy) * k;
+
+			x = wrap(x + vx * dt);
+			y = wrap(y + vy * dt);
+			kscope.style.setProperty('--x', x + 'px');
+			kscope.style.setProperty('--y', y + 'px');
+
+			requestAnimationFrame(frame);
+		}
+
+		// if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			requestAnimationFrame(frame);
+		// }
+	</script>
+</body>
+</html>
