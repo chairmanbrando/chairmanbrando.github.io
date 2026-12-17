@@ -58,27 +58,57 @@ domReady(function () {
         e.target.select();
     });
 
-    $in.addEventListener('input', (e) => {
-        let fixme = e.target.value;
+    // Charz to Plaintext -- 🅰 to 🅱
+    const charify = function (text) {
         changes = 0;
 
-        fixme = fixme.replaceAll(/  +/g, () => (tally(), ' '));
-        fixme = fixme.replaceAll(/\[\d{1,3}\]/g, () => (tally(), ''));
-        fixme = fixme.replaceAll(/\[[a-z]\]/g, () => (tally(), ''));
-        fixme = replaceArray(fixme, charz.find, charz.replace, tally);
-        fixme = replaceArray(fixme, ligs.find, ligs.replace, tally);
+        text = text.replaceAll(/  +/g, () => (tally(), ' '));
+        text = text.replaceAll(/\[\d{1,3}\]/g, () => (tally(), ''));
+        text = text.replaceAll(/\[[a-z]\]/g, () => (tally(), ''));
+        text = replaceArray(text, charz.find, charz.replace, tally);
+        text = replaceArray(text, ligs.find, ligs.replace, tally);
 
-        if (fixme.indexOf('%') > -1) {
+        if (text.indexOf('%') > -1) {
             try {
-                const escapes = fixme.match(/%[0-9a-f]{2}/gi) || [];
-                fixme = decodeURIComponent(fixme);
+                const escapes = text.match(/%[0-9a-f]{2}/gi) || [];
+                text = decodeURIComponent(text);
                 changes += escapes.length;
             } catch (e) {
                 console.log(e);
             }
         }
 
-        $out.value = fixme;
+        return text;
+    };
+
+    // Plaintext to Charz -- 🅱 to 🅰
+    const wordify = function (text) {
+        changes = 0;
+
+        text = replaceArray(text,
+            ['&copy;', '&reg;', '&trade;', '&bull;', '&middot;', '(c)', '(C)', '(r)', '(R)', '(tm)', '(TM)'],
+            ['©',      '®',     '™',       '•',      '·',        '©',   '©',   '®',   '®',   '™',    '™'],
+            tally);
+
+        text = text.replaceAll('...', () => (tally(), '…'));
+        text = text.replaceAll(/(?<!-)---?(?!-)/g, () => (tally(), '—'));
+        text = text.replaceAll(/(?<=\S) - (?=\S)/g, () => (tally(), ' – '));
+
+        // Gotta pick a direction for the quotes. If it starts something it's a
+        // lefty; if not it's a righty. Bare apostrophes are always righties.
+        const opener = /(^|[\s([{<—–-])/.source;
+
+        text = text.replaceAll(new RegExp(opener + '"', 'gm'), (_, pre) => (tally(), pre + '“'));
+        text = text.replaceAll('"', () => (tally(), '”'));
+        text = text.replaceAll(new RegExp(opener + "'", 'gm'), (_, pre) => (tally(), pre + '‘'));
+        text = text.replaceAll("'", () => (tally(), '’'));
+
+        return text;
+    };
+
+    $in.addEventListener('input', (e) => {
+        const convert = (document.body.dataset.mode === 'reverse') ? wordify : charify;
+        $out.value = convert(e.target.value);
     });
 
     $in.addEventListener('input', (e) => {

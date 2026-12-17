@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Got zrahC?</title>
+	<link href="https://unpkg.com/sanitize.css" rel="stylesheet">
+	<link href="../style.css" rel="stylesheet">
+	<link href="./style.css" rel="stylesheet">
+	<link rel="icon" href="/assets/avatar.png">
+</head>
+<body data-mode="reverse">
+	<div id="page">
+		<h2>Got some boring charz on your clipboard? Fancy 'em up here!</h2>
+		<p>Sometimes you need text to look like it came out of Word instead of a editor. This swaps <code>"</code> for <code>&ldquo;</code>, <code>--</code> for <code>&mdash;</code>, and so on.</p>
+		<p>Pasting into the top textarea will automatically convert and copy the resultant output. Otherwise, click the bottom textarea to put the result on your clipboard.</p>
+		<p><a href="./">Need it the other way?</a></p>
+		<form>
+			<div class="field">
+				<label for="input">Input:</label>
+				<textarea id="input" name="input" placeholder="Paste yo' stuff here..." autofocus></textarea>
+				<span class="count" title="Character count"></span>
+			</div>
+			<div class="field">
+				<label for="output">Output:</label>
+				<textarea id="output" name="output" placeholder="...and it'll come out here."></textarea>
+				<span class="count" title="Character count (and replacements done)"></span>
+				<span class="copied">Copied!</span>
+			</div>
+		</form>
+		<div class="spacer" style="height: 50px"></div>
+		<p>Quotes: "double" 'single' don't you</p>
+		<p>Dashes: for - get -- about --- me</p>
+		<p>Ellipses: schwait for it...</p>
+		<p>Symbols: (c) (r) (tm) &amp;copy; &amp;reg; &amp;trade; &amp;bull; &amp;middot;</p>
+	</div>
+	<script src="./script.js"></script>
+</body>
+</html>
