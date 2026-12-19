@@ -36,6 +36,11 @@ img {
     box-shadow: var(--box-shadow);
     display: block;
     max-width: 100%;
+
+    /* What's this about? 👀 */
+    :root:not(.lasers) &[src*="m&p"]:hover {
+        cursor: help;
+    }
 }
 
 p {
@@ -47,8 +52,8 @@ p {
 a {
     color: var(--lavender);
     color: magenta;
-    /* transition: color 0.25s ease-in-out; */
     text-decoration: none;
+    transition: color 0.15s ease-in-out;
 
     &:visited {
         color: color-mix(in srgb, black 25%, magenta);
@@ -57,6 +62,16 @@ a {
     &:hover {
         color: color-mix(in srgb, black 50%, magenta);
         text-decoration: underline;
+    }
+
+    :root.lasers & {
+        transition: background-color 0.5s ease-in-out, color 0.5s ease-in-out 0.5s;
+
+        &:hover {
+            background-color: var(--white);
+            color: var(--white);
+            transition: color 1s ease-in-out, background-color 1s ease-in-out 1s;
+        }
     }
 }
 
