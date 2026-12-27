@@ -1,21 +1,37 @@
 // Click the cat picture? You get lasers. Because... reasons. 👀
 
-// Laser colors per cat as `[r, g, b]`. Pick one with `theme` below. The first
-// is their fur color more or less.
+// Fully saturated color at hue `h` (degrees) as `[r, g, b]`.
+const hueToRgb = (h) => [0, 8, 4].map((n) => {
+	const k = (n + h / 30) % 12;
+	return Math.round(255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+});
+
+// Laser colors per cat as `[r, g, b]` or a function that takes the time in ms
+// and a random 0–1 seed and returns the colors for that moment. The first theme
+// is their fur colors more or less.
 const laserThemes = {
 	cats: { merry: [255, 110,   0], pippin: [255, 205,  40] },
 	ukr:  { merry: [  0,  87, 183], pippin: [255, 215,   0] },
 	xmas: { merry: [230,  20,  20], pippin: [ 20, 190,  60] },
 	red:  { merry: [255,  20,  20], pippin: [255,  20,  20] },
+	rbow: (t) => {
+		const h = (t / 4000) * 360; // One trip around the wheel every 4 seconds.
+		return { merry: hueToRgb(h), pippin: hueToRgb(h + 180) };
+	},
+	rand: (t, seed) => {
+		const h = seed * 360; // Merry gets a random hue; Pippin gets its complement.
+		return { merry: hueToRgb(h), pippin: hueToRgb(h + 180) };
+	}
 };
 
-const laserTheme = 'xmas';
+// Pick the active theme here. Or don't set it and you'll get `cats`.
+const laserTheme = 'rand';
 
 (function () {
 	const img = document.querySelector('img[src*="m&p"]');
 	if (! img) return;
 
-	const colors = laserThemes[laserTheme] || laserThemes.cats;
+	const theme = laserThemes[laserTheme] || laserThemes.cats;
 
 	// Eye centers as fractions of the image's width and height.
 	const eyes = [
@@ -28,7 +44,7 @@ const laserTheme = 'xmas';
 	const calm = false; // window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
 
-	let canvas, ctx, armed = false, cursor = null, frame = null;
+	let canvas, ctx, armed = false, cursor = null, frame = null, seed = Math.random();
 
 	const setup = function () {
 		canvas = document.createElement('canvas');
@@ -77,10 +93,11 @@ const laserTheme = 'xmas';
 		ctx.fill();
 	};
 
-	const draw = function () {
+	const draw = function (now) {
 		ctx.clearRect(0, 0, innerWidth, innerHeight);
 
 		if (armed && cursor) {
+			const colors  = (typeof theme === 'function') ? theme(now, seed) : theme;
 			const rect    = img.getBoundingClientRect();
 			const flicker = () => calm ? 1 : 0.75 + Math.random() * 0.5;
 
@@ -103,9 +120,10 @@ const laserTheme = 'xmas';
 	};
 
 	const toggle = function (on) {
+		if (on && ! armed) seed = Math.random();
 		armed = on;
 		document.documentElement.style.cursor = armed ? 'crosshair' : '';
-		document.documentElement.classList.toggle('lasers');
+		document.documentElement.classList.toggle('lasers', armed);
 		if (armed && ! frame) frame = requestAnimationFrame(draw);
 	};
 
